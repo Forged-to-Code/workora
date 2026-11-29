@@ -5,7 +5,7 @@
 ## Quick demo (no account, packages or API key)
 Open `Workora_Demo.html` in a browser. It contains a standalone React demo bundle and 36 fictional listings, with local browser storage. If your browser blocks file-based storage, serve the folder locally (`python3 -m http.server 8080`) and visit `http://localhost:8080/Workora_Demo.html`. No genuine ID documents or passwords are needed. Use Login → Enter worker demo / employer demo / admin demo. This is a separate demo, not live authentication.
 
-## Development (Node 22+)
+## Development (Node 22.12 or later)
 ```sh
 npm install
 cp .env.example .env
@@ -91,7 +91,7 @@ Open the production link in a signed-out browser, check listings and microphone 
 ## Delivery scope and verification
 - Implemented: responsive black/green React screens, public/worker/employer/admin navigation, 36 fictional jobs, deterministic filters/ranking, demo accounts, applications/saving, employer posting/status changes, reporting/manual verification, local persistence, real Supabase REST/auth/storage integration code, SQL migration and Gemini/geocoding Edge Functions.
 - Browser smoke test: standalone demo loaded, searched three eligible electrician results, saved and applied, employer shortlisted and posted, worker saw updated status, manual verification request and demo admin approval completed, mobile width 390px had no horizontal overflow, no page JS exceptions. The test ran via Playwright `set_content` because this sandbox blocks navigation, with an in-memory localStorage shim; actual storage persistence across reload was not verified. See `tests/offline_smoke.py`.
-- Not yet tested: hosted Supabase verification migration, real geocoder, Wispr device integration, online tiles, security/load testing. The frontend uses Supabase JS for auth and direct REST for database requests. The app uses custom React screens and styles; dependencies are prepared but not all used. Hash routing uses custom route state inside a HashRouter wrapper. English/Hindi switching is partial. Applicant summary RPC is included, and the UI currently shows applicant IDs. Job editing, complete onboarding, notification read management, audit logs, and employer suspension still need completion. Legal texts are drafts.
+- Not yet tested: hosted Supabase verification migration, real geocoder, Wispr device integration, online tiles, security/load testing. The frontend uses Supabase JS for auth and direct REST for database requests. The app uses custom React screens and styles; dependencies are prepared but not all used. The app uses hash-based routing. English/Hindi switching is partial. Applicant summary RPC is included, and the UI currently shows applicant IDs. Job editing, complete onboarding, notification read management, audit logs, and employer suspension still need completion. Legal texts are drafts.
 
 ## Official reference links
 - Gemini structured output: https://ai.google.dev/gemini-api/docs/structured-output
