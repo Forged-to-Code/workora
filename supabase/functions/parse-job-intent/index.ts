@@ -1,4 +1,4 @@
-import { GoogleGenAI } from 'npm:@google/genai@1';
+import { ApiError, GoogleGenAI, type GenerateContentParameters } from 'npm:@google/genai@1';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { corsHeaders } from '../_shared/cors.ts';
@@ -91,7 +91,7 @@ Deno.serve(async request => {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const result = await ai.models.generateContent({
+    const params: GenerateContentParameters = {
       model,
       contents: JSON.stringify(input.data),
       config: {
@@ -100,9 +100,18 @@ Deno.serve(async request => {
         responseJsonSchema: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false },
         httpOptions: { timeout: 15000 },
       },
+    };
+    const result = await ai.models.generateContent(params).catch(async (error: unknown) => {
+      if (!(error instanceof ApiError) || error.status !== 503) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return ai.models.generateContent(params);
     });
     return respond(jobIntent.parse(JSON.parse(result.text || '')));
-  } catch {
+  } catch (error) {
+    console.warn('Gemini job intent failed', {
+      model,
+      upstreamStatus: error instanceof ApiError ? error.status : undefined,
+    });
     return respond({ error: 'Gemini could not interpret this command. Use manual filters or try again.' }, 502);
   }
 });
