@@ -1,0 +1,4 @@
+import React from 'react';
+import {MapContainer,TileLayer,CircleMarker,Popup} from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+export function StreetMap({jobs}:{jobs:any[]}){return <MapContainer center={jobs.length?[jobs[0].lat,jobs[0].lng]:[12.92,77.60]} zoom={11} scrollWheelZoom={false} style={{height:370,borderRadius:12}} key={jobs.map(j=>j.id).join(',')}><TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'/>{jobs.map(j=><CircleMarker key={j.id} center={[j.lat,j.lng]} radius={9} pathOptions={{color:'#155b24',fillColor:'#15a82e',fillOpacity:.9}}><Popup><strong>{j.title}</strong><br/>{j.locality}<br/><a href={'#/jobs/'+j.id}>View details</a></Popup></CircleMarker>)}</MapContainer>}

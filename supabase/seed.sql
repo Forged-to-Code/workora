@@ -1,0 +1,3 @@
+-- Fictional listings are supplied in src/core.ts for isolated demo mode.
+-- Do not seed fictional jobs into a production database. Register real employer
+-- accounts and publish authorized test listings in a separate staging project.

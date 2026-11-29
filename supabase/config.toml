@@ -1,0 +1,5 @@
+project_id = "workora"
+[functions.parse-job-intent]
+verify_jwt = true
+[functions.geocode-location]
+verify_jwt = true
