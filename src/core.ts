@@ -9,5 +9,47 @@ export function parseIntent(text:string, prior:Filters=emptyFilters):Filters{
   const t=text.toLowerCase().replace(/[०-९]/g,digit=>String(digit.charCodeAt(0)-0x0966));
   const skill=categories.find(c=>t.includes(c.toLowerCase()))||(/बिजली|इलेक्ट्रीशियन/.test(t)?'Electrician':/प्लंबर/.test(t)?'Plumber':'');const loc=Object.keys(areas).find(a=>t.includes(a.toLowerCase()))||(/bangalore|बैंगलोर|बेंगलुरु/.test(t)?'Bengaluru':'');const radius=t.match(/(\d+)\s*(?:km|kilomet|किलो)/);const wage=t.match(/(?:₹|rs\.?\s*|inr\s*)(\d+)/)||t.match(/(\d+)\s*(?:rupees|rupaye|रुपये|रुपए|(?:per|a) day|\/day)/);const index=t.match(/(?:job|number)\s*(\d+)/);const intent=/\bapply\b|आवेदन/.test(t)?'apply_for_job':/\bsave\b/.test(t)?'save_job':/post a job|post job|hire|chahiye.*electricians|electricians chahiye/.test(t)?'post_job':/application status/.test(t)?'check_application_status':'search_jobs';return {...prior,intent,skill:skill?skill.toLowerCase():prior.skill,location:loc||prior.location,radius_km:radius?Math.max(1,Math.min(50,+radius[1])):prior.radius_km,minimum_wage:wage?+wage[1]:prior.minimum_wage,wage_period:/daily|(?:per|a) day|roz|रोज|(?:प्रति|हर)\s*दिन|\/day/.test(t)?'day':/month|monthly/.test(t)?'month':prior.wage_period,employment_type:/part.time/.test(t)?'part-time':/full.time/.test(t)?'full-time':prior.employment_type,availability:/immediate|today/.test(t)?'immediate':prior.availability,job_index:index?+index[1]:/second/.test(t)?2:/first/.test(t)?1:null,vacancies:/\b(two|do)\b/.test(t)?2:1,language:/mujhe|chahiye|[\u0900-\u097f]/.test(t)?'hi':'en'};}
 export function distance(a:number,b:number,c:number,d:number){const r=Math.PI/180;const h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));}
-export function matchJobs(jobs:Job[],f:Filters,sort='best'){const origin=f.lat!=null&&f.lng!=null?[f.lat,f.lng]:areas[f.location];return jobs.filter(j=>j.status==='published'&&(!j.expires_at||Date.parse(j.expires_at)>Date.now())).map(j=>{const km=origin?distance(origin[0],origin[1],j.lat,j.lng):null;let score=0,total=0;const add=(w:number,s:number)=>{total+=w;score+=w*s;};if(f.skill)add(40,j.required_skills.some(s=>s.toLowerCase().includes(f.skill.toLowerCase()))?1:0);if(km!==null)add(25,Math.max(0,1-km/f.radius_km));if(f.minimum_wage)add(20,Math.min(1,j.wage_min/f.minimum_wage));if(f.availability)add(10,j.availability===f.availability?1:0);add(5,Math.max(0,1-(Date.now()-Date.parse(j.created_at))/86400000/30));return {...j,km,score:Math.round(score/total*100)};}).filter(j=>(!f.skill||j.required_skills.some(s=>s.toLowerCase().includes(f.skill.toLowerCase())))&&(!f.minimum_wage||j.wage_min>=f.minimum_wage)&&(!f.wage_period||j.wage_period===f.wage_period)&&(!f.employment_type||j.employment_type===f.employment_type)&&(!f.availability||j.availability===f.availability)&&(!f.location||origin||j.locality.toLowerCase()===f.location.toLowerCase()||j.city.toLowerCase()===f.location.toLowerCase())&&(j.km===null||j.km<=f.radius_km)).sort((a,b)=>sort==='nearest'?(a.km??Infinity)-(b.km??Infinity):sort==='wage'?(a.wage_period===b.wage_period?b.wage_min-a.wage_min:a.wage_period.localeCompare(b.wage_period)):sort==='recent'?Date.parse(b.created_at)-Date.parse(a.created_at):sort==='verified'?Number(b.verified)-Number(a.verified)||b.score-a.score:b.score-a.score);}
+export function matchJobs(jobs: Job[], f: Filters, sort = 'best') {
+  const origin = f.lat != null && f.lng != null ? [f.lat, f.lng] : areas[f.location];
+  const skill = f.skill?.trim().toLowerCase() ?? '';
+  const skillWords = skill.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const now = Date.now();
+
+  return jobs.filter(job => {
+    if (job.status !== 'published' || (job.expires_at && !(Date.parse(job.expires_at) > now))) return false;
+    if (!skill || job.required_skills.some(required => required.toLowerCase().includes(skill))) return true;
+
+    const titleWords: string[] = job.title.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+    return skillWords.length > 0 && skillWords.every(word => titleWords.includes(word));
+  }).map(job => {
+    const km = origin ? distance(origin[0], origin[1], job.lat, job.lng) : null;
+    let score = 0;
+    let total = 0;
+    const add = (weight: number, value: number) => {
+      total += weight;
+      score += weight * value;
+    };
+    if (skill) add(40, 1);
+    if (km !== null) add(25, Math.max(0, 1 - km / f.radius_km));
+    if (f.minimum_wage) add(20, Math.min(1, job.wage_min / f.minimum_wage));
+    if (f.availability) add(10, job.availability === f.availability ? 1 : 0);
+    add(5, Math.max(0, 1 - (now - Date.parse(job.created_at)) / 86400000 / 30));
+    return { ...job, km, score: Math.round(score / total * 100) };
+  }).filter(job =>
+    (!f.minimum_wage || job.wage_min >= f.minimum_wage) &&
+    (!f.wage_period || job.wage_period === f.wage_period) &&
+    (!f.employment_type || job.employment_type === f.employment_type) &&
+    (!f.availability || job.availability === f.availability) &&
+    (!f.location || origin || job.locality.toLowerCase() === f.location.toLowerCase() || job.city.toLowerCase() === f.location.toLowerCase()) &&
+    (job.km === null || job.km <= f.radius_km),
+  ).sort((a, b) => {
+    switch (sort) {
+      case 'nearest': return (a.km ?? Infinity) - (b.km ?? Infinity);
+      case 'wage': return a.wage_period === b.wage_period ? b.wage_min - a.wage_min : a.wage_period.localeCompare(b.wage_period);
+      case 'recent': return Date.parse(b.created_at) - Date.parse(a.created_at);
+      case 'verified': return Number(b.verified) - Number(a.verified) || b.score - a.score;
+      default: return b.score - a.score;
+    }
+  });
+}
 export const uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now();
