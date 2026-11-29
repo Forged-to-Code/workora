@@ -252,6 +252,7 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
      mobile: false, history: config.demo ? store('history', []) : [],
      draft: null, dialog: null, error: '', provider: 'Local parser', loading: false,
      authError: '', authNotice: '', authSubmitting: false,
+     passwordReset: !config.demo && new URLSearchParams(location.search).get('flow') === 'recovery' ? 'checking' : null,
    };
  }
 
@@ -264,6 +265,7 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
      } else {
        this.api.token = session?.access_token || '';
        this.setState({ session });
+       if (event === 'PASSWORD_RECOVERY' && session) this.setState({ passwordReset: 'ready' });
      }
    }).data.subscription;
    void this.refresh();
@@ -308,7 +310,7 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
  private clearLiveSession() {
    this.refreshVersion++;
    this.api.token = '';
-   this.setState({ ...emptyAccountRecords, session: null, user: null, jobs: [], dialog: null, draft: null, loading: false });
+   this.setState({ ...emptyAccountRecords, session: null, user: null, jobs: [], dialog: null, draft: null, loading: false, passwordReset: null });
  }
 
  private async loadAccountRecords(api: Api, user: Account) {
@@ -416,6 +418,63 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
    } finally {
      this.setState({ authSubmitting: false });
    }
+ }
+
+ private async requestPasswordReset() {
+   const email = window.prompt('Email address')?.trim();
+   if (!email || !this.supabase) return;
+   const redirect = new URL(location.pathname, location.origin);
+   redirect.searchParams.set('flow', 'recovery');
+   const { error } = await this.supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect.href });
+   if (error) this.setState({ authError: authErrorMessage(error), authNotice: '' });
+   else this.setState({ authError: '', authNotice: 'Check your inbox for a password recovery email.' });
+ }
+
+ private async updatePassword(event: React.FormEvent<HTMLFormElement>) {
+   event.preventDefault();
+   if (!this.supabase || this.state.passwordReset !== 'ready' || this.state.authSubmitting) return;
+   const form = new FormData(event.currentTarget);
+   const password = String(form.get('password') || '');
+   if (password !== form.get('confirmation')) {
+     this.setState({ authError: 'The passwords must match.' });
+     return;
+   }
+
+   this.setState({ authSubmitting: true, authError: '' });
+   try {
+     const { error } = await this.supabase.auth.updateUser({ password });
+     if (error) throw error;
+     this.setState({ passwordReset: 'done' });
+   } catch (error) {
+     this.setState({ authError: authErrorMessage(error) });
+   } finally {
+     this.setState({ authSubmitting: false });
+   }
+ }
+
+ private leavePasswordReset(path: string) {
+   const url = new URL(location.href);
+   url.searchParams.delete('flow');
+   url.hash = '';
+   history.replaceState(history.state, '', url);
+   this.setState({ passwordReset: null, authError: '', authNotice: '' });
+   nav(path);
+ }
+
+ private passwordResetPage() {
+   const { authError, authSubmitting, loading, passwordReset, user } = this.state;
+   return <section className="auth"><div className="panel stack">
+     <h1>{passwordReset === 'done' ? 'Password updated' : 'Reset your password'}</h1>
+     {passwordReset === 'ready' ? <form onSubmit={event => this.updatePassword(event)}>
+       <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" required/></label>
+       <label>Confirm new password<input name="confirmation" type="password" minLength={8} autoComplete="new-password" required/></label>
+       {authError && <p className="auth-feedback auth-feedback--error" role="alert">{authError}</p>}
+       <button type="submit" className="primary" disabled={authSubmitting}>{authSubmitting ? 'Saving…' : 'Save new password'}</button>
+     </form> : passwordReset === 'done' ?
+       <button type="button" className="primary" onClick={() => this.leavePasswordReset(user ? dashboardPath(user.role) : '/login')}>Continue to Workora</button> :
+       <p role="status">{loading ? 'Checking your recovery link…' : 'This recovery link is unavailable. Request a new link from the sign-in page.'}</p>}
+     {passwordReset !== 'done' && <button type="button" className="link-btn" onClick={() => this.leavePasswordReset('/login')}>Back to sign in</button>}
+   </div></section>;
  }
 
  demoLogin = (role: Account['role']) => {
@@ -731,13 +790,8 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
        <p className="auth-switch">{register ? 'Already have an account?' : 'New to Workora?'} <a href={otherPage}>
          {register ? 'Sign in' : 'Create an account'}
        </a></p>
-       {!register && authRole && !this.props.config.demo && <button type="button" className="link-btn auth-recovery" onClick={async () => {
-         const email = window.prompt('Email address')?.trim();
-         if (!email || !this.supabase) return;
-         const { error } = await this.supabase.auth.resetPasswordForEmail(email);
-         if (error) this.setState({ authError: authErrorMessage(error), authNotice: '' });
-         else this.setState({ authError: '', authNotice: 'Check your inbox for a password recovery email.' });
-       }}>Request password reset</button>}
+       {!register && authRole && !this.props.config.demo && <button type="button" className="link-btn auth-recovery"
+         onClick={() => this.requestPasswordReset()}>Request password reset</button>}
        {this.props.config.demo && <>
          <div className="divider"/>
          <p className="small">Explore a fictional account with a demo login.</p>
@@ -756,4 +810,4 @@ export class App extends React.Component<{config: Config; StreetMap?: React.Comp
   </div>)}</div>;break;case 'reports':content=<div className="stack">{this.state.reports.map((r:any)=><div className="panel" key={r.id}>{r.reason} · {r.status}</div>)}</div>;break;default:content=<><div className="stats">{(role==='worker'?[[saved.length,'Saved jobs'],[apps.length,'Applications'],[this.state.jobs.filter((j:Job)=>j.status==='published').length,'Available jobs']]:role==='employer'?[[ownJobs.length,'Your listings'],[apps.length,'Applicants'],[apps.filter((a:any)=>a.status==='accepted').length,'Accepted']]:[[this.state.jobs.length,'Listings'],[this.state.applications.length,'Applications'],[this.state.users.length,'Accounts']]).map(([n,l])=><div className="panel" key={String(l)}><h2 className="green">{n}</h2><p>{l}</p></div>)}</div>{role==='worker'?<>{this.voice()}<h2>Recommended jobs</h2><div className="jobs-grid">{this.results.slice(0,3).map(j => this.jobCard(j))}</div><h3>Recent searches</h3>{this.state.history.map((h:any,i:number)=><button key={i} className="secondary" onClick={()=>{this.setState({filters:h.filters});nav('/jobs')}}>{h.text}</button>)}</>:role==='employer'?<><a className="primary" href="#/employer/post-job">+ Post a job</a>{this.voice()}</>:<p>View accounts and manage job reports using the navigation.</p>}</>}
  return <div className="dashboard"><aside><div className="eyebrow">{role.toUpperCase()} WORKSPACE</div>{roleLinks[role].map(([p,l])=><a key={p} className={(page===p||(!page&&p==='dashboard'))?'active':''} href={'#/'+role+(p?'/'+p:'')}>{l}</a>)}</aside><div className="dash-content"><div className="eyebrow">WORKORA / {role.toUpperCase()}</div><h1>{page==='dashboard'||!page?'Hello, '+u.full_name:roleLinks[role].find(x=>x[0]===page)?.[1]||'Dashboard'}</h1>{content}</div></div>}
  publicPage(route:string){return <section className="inner prose"><h1>{pageTitles[route]}</h1>{route==='/faq'?faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>):route==='/contact'?<form className="panel stack" onSubmit={async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{if(this.props.config.demo){this.notify('Demo message recorded locally');save('contact',[...store('contact',[]),f]);}else{await this.api.request('/rest/v1/contact_messages','POST',f,{Prefer:'return=minimal'});this.notify('Message submitted');}}catch(err){this.fail(err)}}}><label>Name<input name="name" required/></label><label>Email<input type="email" name="email" required/></label><label>Subject<input name="subject" required/></label><label>Message<textarea name="message" required/></label><button className="primary">Send message</button></form>:route==='/privacy'?<div className="panel"><p>Draft MVP privacy notice. Workora processes account, profile, application and optional location data to provide job matching. Location is requested with permission. Your browser’s speech recognition service may process microphone audio. Wispr Flow processes dictation entered through its shortcut under its own terms. When Gemini is configured, it receives the job commands signed-in users submit. Do not submit sensitive identity information in voice commands.</p><p>Workora records your verification status after a manual account review. Demo mode stores fictional data in your browser; clear site storage to remove it. Before public launch, the operator must provide retention, deletion, contact and legal information.</p></div>:route==='/terms'?<div className="panel"><p>Draft MVP terms. Workora connects job seekers and employers and does not guarantee employment or verify all listings. Users must provide accurate information, respect others, and avoid fraud, fees for applications and unsafe work. Confirm the terms of employment independently. Demo data is fictional. Production terms require legal review.</p></div>:<div className="panel"><h2>{route==='/employers'?'Find skilled workers close to your business.':'Employment should be as simple as a conversation.'}</h2><p>Workora helps informal and semi-skilled workers discover nearby jobs through accessible natural-language search, matching and applications.</p><div className="three">{[['Speak','Use the microphone or type your request.'],['Match','Search structured skills, pay and location.'],['Connect','Review real listings and confirm your application.']].map(([x,y])=><div key={x}><h3>{x}</h3><p>{y}</p></div>)}</div><a className="primary" href={route==='/employers'?'#/register?role=employer':'#/jobs'}>{route==='/employers'?'Create employer account':'Find jobs'} →</a></div>}</section>}
- render(){const s=this.state;let page:any;const route=s.route;if(route==='/')page=this.home();else if(route==='/jobs')page=this.jobsPage();else if(route.startsWith('/jobs/'))page=this.detail(route.split('/')[2]);else if(route==='/login'||route==='/register')page=this.authPage(route==='/register');else if(/^\/(worker|employer|admin)(\/|$)/.test(route)){const [,role,p]=route.split('/');page=this.dashboard(role,p||'');}else if(pageTitles[route])page=this.publicPage(route);else page=<section><h2>Page not found</h2><a href="#/">Home</a></section>;return <>{this.header()}<main id="main-content" tabIndex={-1}>{s.error&&<div className="alert">{s.error} <button className="secondary" onClick={()=>this.refresh()}>Retry</button></div>}{s.loading&&<div className="loading">Loading database records…</div>}{page}</main><footer className="site-footer"><div className="footer-inner"><div><Brand/><p>Local jobs in Bengaluru</p></div><div className="footer-links">{[['/jobs','Find jobs'],['/employers','For employers'],['/how-it-works','How it works'],['/about','About'],['/faq','FAQ'],['/contact','Contact'],['/privacy','Privacy'],['/terms','Terms']].map(([url,label])=><a key={url} href={'#'+url}>{label}</a>)}</div></div></footer>{s.toast&&<div className="toast" role="status">{s.toast}<button aria-label="Dismiss" onClick={()=>this.setState({toast:''})}>×</button></div>}{s.dialog&&<div className="overlay"><div className="panel modal" role="dialog" aria-modal="true" aria-label="Confirm application"><h2>Confirm your application</h2><p>{s.dialog.title} · {s.dialog.locality} · {money(s.dialog.wage_min)}/{s.dialog.wage_period}</p><form onSubmit={e=>this.confirmApply(e)}><label>Optional message (Wispr Flow compatible)<textarea name="cover" placeholder="Tell the employer about your experience"/></label><div className="row"><button type="button" className="secondary" onClick={()=>this.setState({dialog:null})}>Cancel</button><button className="primary">Submit application</button></div></form></div></div>}</>}}
+ render(){const s=this.state;let page:any;const route=s.route;if(s.passwordReset)page=this.passwordResetPage();else if(route==='/')page=this.home();else if(route==='/jobs')page=this.jobsPage();else if(route.startsWith('/jobs/'))page=this.detail(route.split('/')[2]);else if(route==='/login'||route==='/register')page=this.authPage(route==='/register');else if(/^\/(worker|employer|admin)(\/|$)/.test(route)){const [,role,p]=route.split('/');page=this.dashboard(role,p||'');}else if(pageTitles[route])page=this.publicPage(route);else page=<section><h2>Page not found</h2><a href="#/">Home</a></section>;return <>{this.header()}<main id="main-content" tabIndex={-1}>{s.error&&<div className="alert">{s.error} <button className="secondary" onClick={()=>this.refresh()}>Retry</button></div>}{s.loading&&<div className="loading">Loading database records…</div>}{page}</main><footer className="site-footer"><div className="footer-inner"><div><Brand/><p>Local jobs in Bengaluru</p></div><div className="footer-links">{[['/jobs','Find jobs'],['/employers','For employers'],['/how-it-works','How it works'],['/about','About'],['/faq','FAQ'],['/contact','Contact'],['/privacy','Privacy'],['/terms','Terms']].map(([url,label])=><a key={url} href={'#'+url}>{label}</a>)}</div></div></footer>{s.toast&&<div className="toast" role="status">{s.toast}<button aria-label="Dismiss" onClick={()=>this.setState({toast:''})}>×</button></div>}{s.dialog&&<div className="overlay"><div className="panel modal" role="dialog" aria-modal="true" aria-label="Confirm application"><h2>Confirm your application</h2><p>{s.dialog.title} · {s.dialog.locality} · {money(s.dialog.wage_min)}/{s.dialog.wage_period}</p><form onSubmit={e=>this.confirmApply(e)}><label>Optional message (Wispr Flow compatible)<textarea name="cover" placeholder="Tell the employer about your experience"/></label><div className="row"><button type="button" className="secondary" onClick={()=>this.setState({dialog:null})}>Cancel</button><button className="primary">Submit application</button></div></form></div></div>}</>}}

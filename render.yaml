@@ -1,0 +1,15 @@
+services:
+  - type: web
+    runtime: static
+    name: workora
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"
+      - key: VITE_DEMO_MODE
+        value: "false"
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false

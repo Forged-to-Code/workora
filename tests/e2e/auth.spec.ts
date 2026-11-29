@@ -10,6 +10,8 @@ async function mockSupabase(page: Page, options: { account?: typeof employer | n
     signup: null as Record<string, unknown> | null,
     login: null as Record<string, unknown> | null,
     employerEdit: null as Record<string, unknown> | null,
+    recoveryUrl: null as string | null,
+    passwordUpdate: null as Record<string, unknown> | null,
   };
   const session = {
     access_token: 'test-access-token', refresh_token: 'test-refresh-token', expires_in: 3600, token_type: 'bearer',
@@ -17,10 +19,10 @@ async function mockSupabase(page: Page, options: { account?: typeof employer | n
   };
   await page.route('https://workora-auth.test/**', async route => {
     const request = route.request();
-    const { pathname } = new URL(request.url());
+    const { pathname, searchParams } = new URL(request.url());
     const headers = {
       'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS',
+      'access-control-allow-methods': 'GET,POST,PUT,PATCH,OPTIONS',
       'access-control-allow-headers': '*',
     };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -31,6 +33,14 @@ async function mockSupabase(page: Page, options: { account?: typeof employer | n
     if (pathname === '/auth/v1/token') {
       requests.login = request.postDataJSON();
       return route.fulfill({ headers, json: session });
+    }
+    if (pathname === '/auth/v1/recover') {
+      requests.recoveryUrl = searchParams.get('redirect_to');
+      return route.fulfill({ headers, json: {} });
+    }
+    if (pathname === '/auth/v1/user') {
+      if (request.method() === 'PUT') requests.passwordUpdate = request.postDataJSON();
+      return route.fulfill({ headers, json: session.user });
     }
     if (pathname === '/rest/v1/public_jobs' && options.jobsUnavailable) {
       return route.fulfill({ status: 503, headers, json: { message: 'Listing service unavailable' } });
@@ -119,4 +129,27 @@ test('dark mode applies to sign-in and persists across a reload', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('password recovery returns to the current site and saves a new password', async ({ page }) => {
+  const requests = await mockSupabase(page, { account: worker });
+  await page.goto('/#/login?role=worker');
+  page.once('dialog', dialog => dialog.accept('account@example.com'));
+  await page.getByRole('button', { name: 'Request password reset' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Check your inbox' })).toBeVisible();
+  expect(requests.recoveryUrl).toBe(new URL('/?flow=recovery', page.url()).href);
+
+  const recoveryHash = new URLSearchParams({
+    access_token: 'test-access-token', refresh_token: 'test-refresh-token',
+    expires_in: '3600', token_type: 'bearer', type: 'recovery',
+  });
+  await page.goto(requests.recoveryUrl + '#' + recoveryHash.toString());
+  await page.getByLabel('New password', { exact: true }).fill('new-example-password');
+  await page.getByLabel('Confirm new password').fill('new-example-password');
+  await page.getByRole('button', { name: 'Save new password' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Password updated' })).toBeVisible();
+  expect(requests.passwordUpdate?.password).toBe('new-example-password');
+  await page.getByRole('button', { name: 'Continue to Workora' }).click();
+  await expect(page).toHaveURL(/\/#\/worker\/dashboard$/);
 });

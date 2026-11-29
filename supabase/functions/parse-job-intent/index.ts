@@ -1,6 +1,7 @@
 import { GoogleGenAI } from 'npm:@google/genai@1';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
+import { corsHeaders } from '../_shared/cors.ts';
 
 const intents = [
   'search_jobs', 'apply_for_job', 'save_job', 'post_job', 'update_profile',
@@ -51,18 +52,12 @@ const command = z.object({
   context: z.record(z.unknown()).optional(),
 });
 
-const cors = {
-  'Access-Control-Allow-Origin': Deno.env.get('APP_ORIGIN') || 'http://localhost:5173',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST,OPTIONS',
-};
-
-function respond(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-}
-
 Deno.serve(async request => {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+  const cors = corsHeaders(request);
+  function respond(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  }
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return respond({ error: 'Method not allowed' }, 405);
 
   const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
