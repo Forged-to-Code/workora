@@ -5,6 +5,24 @@
 ## Quick demo (no account, packages or API key)
 Open `Workora_Demo.html` in a browser. It contains a standalone React demo bundle and 36 fictional listings, with local browser storage. If your browser blocks file-based storage, serve the folder locally (`python3 -m http.server 8080`) and visit `http://localhost:8080/Workora_Demo.html`. No genuine ID documents or passwords are needed. Use Login → Enter worker demo / employer demo / admin demo. This is a separate demo, not live authentication.
 
+## Run with Docker
+
+With Docker and Docker Compose installed, run this from the repository root.
+
+```sh
+docker compose up --build
+```
+
+Open [Workora on port 8080](http://localhost:8080). A fresh clone starts in demo mode with sample listings and requires no API keys. Stop it with `docker compose down`.
+
+To connect to your existing Supabase project, set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then rebuild.
+
+```sh
+docker compose --env-file .env.local up --build
+```
+
+For Gemini, include `http://localhost:8080` alongside your deployed frontend in Supabase’s `APP_ORIGINS`. Keep `GEMINI_API_KEY` in Supabase Edge Function Secrets. For password recovery, add `http://localhost:8080/?flow=recovery` to the Supabase Auth redirect allowlist.
+
 ## Development (Node 22.12 or later)
 ```sh
 npm install

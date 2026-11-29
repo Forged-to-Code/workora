@@ -1,0 +1,10 @@
+services:
+  workora:
+    build:
+      context: .
+      args:
+        VITE_DEMO_MODE: "${VITE_DEMO_MODE:-true}"
+        VITE_SUPABASE_URL: "${VITE_SUPABASE_URL:-}"
+        VITE_SUPABASE_PUBLISHABLE_KEY: "${VITE_SUPABASE_PUBLISHABLE_KEY:-}"
+    ports:
+      - "8080:80"

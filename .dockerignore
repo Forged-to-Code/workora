@@ -1,0 +1,10 @@
+.git
+.DS_Store
+**/.env*
+.vercel
+.supabase
+node_modules
+dist
+supabase
+playwright-report
+test-results
