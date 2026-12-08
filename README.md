@@ -1,125 +1,307 @@
-# Workora — Wispr Flow × Scaler Hackathon MVP
+<p align="center">
+  <img src="public/images/logo.png" alt="Workora logo" width="110" />
+</p>
 
-**Don't Type for a Job. Speak for Your Future.**
+<h1 align="center">Workora</h1>
 
-## Quick demo (no account, packages or API key)
-Open `Workora_Demo.html` in a browser. It contains a standalone React demo bundle and 36 fictional listings, with local browser storage. If your browser blocks file-based storage, serve the folder locally (`python3 -m http.server 8080`) and visit `http://localhost:8080/Workora_Demo.html`. No genuine ID documents or passwords are needed. Use Login → Enter worker demo / employer demo / admin demo. This is a separate demo, not live authentication.
+<p align="center"><strong>Don't type for a job. Speak for your future.</strong></p>
+<p align="center">A voice-first, AI-powered hyperlocal employment platform for India's informal and semi-skilled workforce.</p>
 
-## Run with Docker
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Supabase-181818?style=flat-square&logo=supabase" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Gemini_AI-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini AI" />
+  <img src="https://img.shields.io/badge/Wispr_Flow-Demo_Target-15A82E?style=flat-square" alt="Wispr Flow demo target" />
+  <img src="https://img.shields.io/badge/Status-Hackathon_MVP-15A82E?style=flat-square" alt="Hackathon MVP" />
+</p>
 
-With Docker and Docker Compose installed, run this from the repository root.
+<p align="center">Built for the <strong>Wispr Flow × Scaler Hackathon</strong></p>
 
-```sh
-docker compose up --build
+<p align="center">
+  <a href="#the-problem">Problem</a> ·
+  <a href="#the-solution">Solution</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Get started</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+<!-- Add the live deployment, demo video, and product screenshots here once available.
+Example screenshot: ![Workora dashboard](docs/images/dashboard.png)
+Only add image links after committing the corresponding files. -->
+
+---
+
+## The problem
+
+**India does not lack skilled workers. It lacks accessible ways for many of them to discover the right opportunities.**
+
+For electricians, plumbers, carpenters, drivers, construction workers and daily-wage labourers, finding the next job can involve navigating language barriers, complicated digital forms, fragmented listings and dependence on personal contacts or intermediaries.
+
+Traditional job portals are often designed for people who are comfortable typing, navigating filters and preparing formal résumés. Workora is designed around a different starting point: a worker who knows their trade and can describe the work they need.
+
+## The solution
+
+Workora turns everyday language into actionable job searches. Workers describe their skills, preferred location, travel radius and expected wages in a single request. The platform extracts these requirements and finds relevant nearby listings.
+
+The goal is to make finding work as intuitive as having a conversation, while helping local employers connect directly with people who have the skills they need.
+
+**Speak. Match. Work.**
+
+| 01 — Speak | 02 — Match | 03 — Work |
+| :--- | :--- | :--- |
+| Describe the job you want using natural language. | Convert the request into skill, wage and location filters. | Explore nearby listings, apply and track your application. |
+
+## See it in action
+
+Imagine an electrician in Vajarahalli, Bengaluru, looking for daily-wage work.
+
+> “Mujhe Vajarahalli se 5 kilometre ke andar electrician ka kaam chahiye, jisme roz ke kam se kam 800 rupaye milen.”
+
+Instead of completing several search forms, the worker can provide one request. Workora's intended voice-first workflow extracts:
+
+| Search parameter | Extracted requirement |
+| :--- | :--- |
+| Trade | Electrician |
+| Location | Vajarahalli, Bengaluru |
+| Maximum distance | 5 km |
+| Minimum wage | ₹800/day |
+
+The matching engine searches available listings using these requirements. The worker can review suitable opportunities, see their location and apply.
+
+*This is an illustrative demo scenario; sample listings are fictional.*
+
+## Features
+
+### For workers
+
+- **Voice-first discovery:** Search naturally rather than navigating complex filters; text input remains available.
+- **Intelligent job matching:** Filter and rank listings by skills, wages, category and distance.
+- **Hyperlocal search:** Find nearby opportunities using GPS or manually selected areas.
+- **Visual job discovery:** Illustrations, recognizable trade categories and a mobile-friendly interface reduce reliance on text-heavy navigation.
+- **Application tracking:** Save jobs, apply and monitor application status.
+- **Document review:** Submit a verification request for manual review; the standalone demo uses synthetic documents only.
+
+### For employers
+
+- Publish local vacancies and manage job listings.
+- Specify required skills, location and compensation.
+- Review applications and update their status.
+- Connect with relevant workers through the application workflow.
+
+### For administrators
+
+- Role-based access and document review workflows.
+- Manage verification requests and review reported listings.
+- Backend access policies designed to protect private user records.
+
+## Why Wispr Flow matters
+
+Wispr Flow is central to Workora's hackathon vision. The intended experience uses supported Wispr Flow dictation to enter natural-language requests into Workora's search field, reducing the need to type or navigate multiple filters.
+
+The technology has a distinct role in the pipeline:
+
+| Component | Responsibility |
+| :--- | :--- |
+| **Wispr Flow** | Voice-to-text dictation into the application, targeted for the hackathon experience. |
+| **Google Gemini** | Interpret the resulting text and extract structured job-search requirements when configured. |
+| **Workora** | Search, filter and rank available listings, display results and handle applications. |
+
+The earlier prototype supports browser-based voice recognition. Wispr Flow is the intended replacement for the hackathon voice experience; no proprietary Wispr Flow API integration or verified multilingual coverage is claimed. Manual text entry provides a fallback.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Worker] --> B[Voice dictation or text input]
+    B --> C[React frontend]
+    C --> D{Gemini configured?}
+    D -->|Yes| E[Supabase Edge Function: parse-query]
+    E --> F[Gemini structured intent extraction]
+    D -->|No| G[Local query parser]
+    F --> H[Skill, wage and distance filters]
+    G --> H
+    I[(Supabase PostgreSQL or demo listings)] --> H
+    H --> J[Filter and rank jobs]
+    J --> K[Job cards and map]
+    K --> L[Worker application]
+    L --> M[Employer dashboard]
 ```
 
-Open [Workora on port 8080](http://localhost:8080). A fresh clone starts in demo mode with sample listings and requires no API keys. Stop it with `docker compose down`.
+Gemini interprets search intent; it does **not** invent job openings. Workora uses structured criteria to filter actual database records in connected mode, or clearly labelled fictional records in demo mode.
 
-To connect to your existing Supabase project, set `VITE_DEMO_MODE=false`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then rebuild.
+## Technology stack
 
-```sh
-docker compose --env-file .env.local up --build
-```
+| Layer | Technologies |
+| :--- | :--- |
+| Frontend | React 18, TypeScript, Tailwind CSS, Vite |
+| Routing & UI | React Router, Lucide React |
+| Voice | Wispr Flow-compatible text input (target); browser speech recognition (earlier prototype) |
+| AI | Google Gemini API, structured query parsing, deterministic fallback |
+| Backend | Supabase, Edge Functions |
+| Database | PostgreSQL |
+| Authentication & storage | Supabase Auth, Storage, Row Level Security (RLS) |
+| Maps & location | Leaflet, OpenStreetMap, Browser Geolocation, Haversine distance |
+| Deployment target | Vercel |
 
-For Gemini, include `http://localhost:8080` alongside your deployed frontend in Supabase’s `APP_ORIGINS`. Keep `GEMINI_API_KEY` in Supabase Edge Function Secrets. For password recovery, add `http://localhost:8080/?flow=recovery` to the Supabase Auth redirect allowlist.
+## Getting started
 
-## Development (Node 22.12 or later)
-```sh
+### Prerequisites
+
+- Node.js 22 and npm
+- Git
+- A modern browser
+- Supabase and Gemini credentials only if using connected mode
+
+### 1. Run locally
+
+Clone the repository using the URL from GitHub's **Code** button, then open its root directory:
+
+```bash
 npm install
-cp .env.example .env
 npm run dev
 ```
-Open `http://localhost:5173`. Vite reads `.env.local`; set `VITE_DEMO_MODE=true` for a fictional, local-storage demonstration. `npm run build` creates `dist/`. `npm run test` runs Vitest. `npx playwright install chromium` and `npm run test:e2e` run the browser test. Package registry access was unavailable during delivery; the modern Vite build and npm-based tests have not been executed. No lockfile is fabricated. The standalone HTML was separately transpiled and browser-smoke-tested with the available local React 16 UMD runtime; it is not intended for deployment or live authentication.
 
-## Live backend configuration (staging first)
-1. Create a Supabase project at https://supabase.com/dashboard. Copy the project URL and publishable key into `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env` or `.env.local`. Set `VITE_DEMO_MODE=false`. Do not put service role or private keys in VITE variables. Browser auth uses Supabase JS session persistence and automatic token refresh; this Vite SPA does not use Next.js server helpers or middleware.
-2. Install the Supabase CLI following https://supabase.com/docs/guides/local-development/cli/getting-started and run `supabase login`, `supabase link --project-ref YOUR_PROJECT_REF`, `supabase db push`. Alternatively inspect and run the migration in a fresh staging project's SQL editor. The SQL creates tables, RLS, storage policies, triggers, status-transition RPCs, PostGIS geometry, indexes, a public listing view and per-user function rate quotas. **Do not run against a production database without review.**
-3. In Supabase, open Authentication → Sign In / Providers → Email. Keep the Email provider enabled and turn off Confirm email so new users are signed in immediately after registration. Set the Site URL and allow the password recovery redirect in URL Configuration. Configure SMTP for production email delivery.
-4. Register a worker and employer through Workora. Roles are assigned from signup metadata only as worker or employer; admin must be provisioned by a trusted SQL editor operator: `update public.profiles set role='admin' where id='YOUR_ADMIN_AUTH_UUID';` Never expose that action to users.
-5. Publish a test job from the employer account. The live mode deliberately begins with no jobs; fictional demo rows are never loaded into production. `supabase/seed.sql` documents the separation.
+Open the local URL printed by Vite (usually `http://localhost:5173`). The documented prototype supports local demo mode without external API credentials.
 
-For an existing project, apply the [account profile migration](supabase/migrations/202611290002_account_profiles.sql) in the Supabase SQL Editor. It creates missing Workora profiles for earlier signups and keeps existing roles and verification statuses. Choose **Worker** or **Employer** when registering. Sign-in opens the dashboard for the role stored on the account.
+### 2. Try the standalone demo (optional)
 
-## Gemini API
+If `Workora_Demo.html` is included in the repository, open it in Chrome or Edge. If the browser restricts local files, serve the folder:
 
-1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). Add it as `GEMINI_API_KEY` in the project’s [Edge Function Secrets](https://supabase.com/dashboard/project/_/functions/secrets). For a local Supabase stack, keep the key in the ignored `supabase/functions/.env` file.
-2. Deploy [`parse-job-intent`](supabase/functions/parse-job-intent/index.ts) to your Supabase project with JWT verification enabled. Set `APP_ORIGIN` to the frontend’s exact origin or set `APP_ORIGINS` for multiple exact origins.
-3. Sign in, then submit a written or dictated job command. The search filters display **Parser: Gemini** when the request succeeds. Anonymous users and failed requests use the local parser.
-
-The function uses `gemini-3.5-flash-lite` by default. Set the optional `GEMINI_MODEL` secret to use another model that supports structured output. The function validates responses and enforces the authenticated user’s search quota.
-
-## Voice search
-
-In the Vite app, select **Start voice input** and allow microphone access in your browser. Workora uses the browser’s Web Speech API with English (India) or Hindi (India), based on the header’s language setting. Finish speaking or select **Stop listening**, review the transcript, then choose **Find matching jobs**. Submitted commands use the existing Gemini integration for signed-in users when configured, with the local parser as a fallback.
-
-Speech recognition depends on browser support and may use a network service. The command field also accepts typed text and dictation from your [Wispr Flow shortcut](https://wisprflow.ai/). The standalone HTML demo includes Wispr Flow and keyboard input.
-
-## Location
-Local demo uses known Bengaluru area centers and Haversine straight-line distance. The installed React app includes Leaflet/React Leaflet with OpenStreetMap tiles and attribution. The standalone offline demo has a labeled schematic map plus street-map links. For additional geocoding:
-```sh
-supabase secrets set GEOCODING_BASE_URL=https://nominatim.openstreetmap.org GEOCODING_CONTACT_EMAIL=YOUR_CONTACT_EMAIL
-supabase functions deploy geocode-location
-```
-The adapter caches in-process, checks user quotas, limits requests per instance, and does not use autocomplete. Public Nominatim requires an app-wide rate limit and persistent caching; configure a production provider or shared rate-limiting proxy before public traffic. Set an authorized provider URL if self-hosted. Employer posting currently uses known Bengaluru areas. Client-side search filters the fetched public jobs (up to 1,000); PostGIS location column and index are ready, but server-side radius queries and pagination are a scale-up task.
-
-## Verification
-
-Apply the [database verification migration](supabase/migrations/202611290001_database_verification.sql) after the initial Workora migration. It disables uploads and approval through the app API and preserves previously stored records.
-
-After reviewing an account manually, open **Table Editor → profiles**, find the user by `id`, and set `verification_status` to `verified`. You can make the same change in the SQL Editor with the user’s UUID.
-
-```sql
-update public.profiles
-set verification_status = 'verified'
-where id = '<user UUID>'
-returning id, full_name, role, verification_status;
+```bash
+python3 -m http.server 8000
 ```
 
-Workers and employers see their current status under **Verification**. Published jobs reflect their employer’s status from the same `profiles` row.
+Then visit `http://localhost:8000/Workora_Demo.html`. Voice and location features may require browser permissions and a network connection.
 
-## Hackathon demo flow
-- Log in as worker demo. Enter: `Mujhe Bangalore mein 5 kilometre ke andar electrician ka kaam chahiye, jisme roz ke 800 rupaye milen.` Demo chooses Vajarahalli as an explicit default starting point; edit filters if needed.
-- Review skill, radius, wage and wage period, and matching cards. Save a job, select the first electrician job, then confirm Apply. Check My applications.
-- Log out, enter employer demo, open Applicants and shortlist the worker. Post a new job via the form or command `Hire two electricians in Electronic City paying ₹900 per day.` Fill missing details and confirm publish.
-- Return to worker demo to see application status and notifications. The admin demo can view accounts and moderate jobs.
+**Use fictional data only.** Demo accounts, job listings, applications and document approvals are simulated.
 
-## Deployment
+### 3. Configure Supabase (optional)
 
-Import the `main` branch of [adi-online/workora](https://github.com/adi-online/workora) into either host. Both hosts serve the Vite build as a static site over HTTPS.
+Create a fresh sandbox Supabase project and review `supabase/migrations/001_initial.sql` before applying it using the SQL Editor. Do not run the initial schema against an existing production database.
 
-- On **Vercel**, select **Add New → Project**, import the repository, and use the Vite preset. The repository’s `vercel.json` builds and publishes `dist`. [Vercel’s Vite guide](https://vercel.com/docs/frameworks/frontend/vite)
-- On **Render**, select **New → Blueprint** and connect the repository. The repository’s `render.yaml` creates a static site and prompts for the Supabase values. [Render Blueprints](https://render.com/docs/blueprint-spec)
+Copy `.env.example` to `.env.local` and configure:
 
-Set these variables before the first live build. Copy the Supabase values from your project’s **Connect** panel or your local `.env.local`.
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+```
 
-| Variable | Value |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Project publishable key |
-| `VITE_DEMO_MODE` | `false` |
+Restart the development server. Configure authentication redirect URLs and email confirmation in Supabase. Review RLS, storage policies and role permissions before using real data. Assign administrator roles only through a trusted administrative workflow.
 
-After your host gives you the HTTPS URL, configure Supabase for that URL.
+Optional fictional seed listings are in `supabase/seed.sql`; follow its account-ID requirements and use it only in a sandbox.
 
-1. In **Authentication → URL Configuration**, set **Site URL** to the live origin and add `https://YOUR-HOST/?flow=recovery` to **Redirect URLs**. Configure a custom SMTP provider to deliver password-reset emails to public users. [Supabase Auth redirects](https://supabase.com/docs/guides/auth/redirect-urls) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-2. In **Edge Functions → Secrets**, set `APP_ORIGIN` to the same HTTPS origin without a trailing slash. After deploying the current function code and its shared CORS helper, you can instead set a comma-separated `APP_ORIGINS` with exact origins for multiple hosts or local development. Keep `GEMINI_API_KEY` in Supabase Edge Function Secrets.
-3. Deploy `geocode-location` and set `GEOCODING_BASE_URL` and `GEOCODING_CONTACT_EMAIL` for your provider to enable location search beyond the built-in areas. [Deploy Supabase Edge Functions](https://supabase.com/docs/guides/functions/deploy)
+### 4. Configure Gemini (optional)
 
-Open the production link in a signed-out browser, check listings and microphone permissions, then sign in and run a search. The filter panel shows **Parser: Gemini** when the hosted Gemini request succeeds.
+Install the Supabase CLI, authenticate and link your sandbox project:
 
-## Delivery scope and verification
-- Implemented: responsive black/green React screens, public/worker/employer/admin navigation, 36 fictional jobs, deterministic filters/ranking, demo accounts, applications/saving, employer posting/status changes, reporting/manual verification, local persistence, real Supabase REST/auth/storage integration code, SQL migration and Gemini/geocoding Edge Functions.
-- Browser smoke test: standalone demo loaded, searched three eligible electrician results, saved and applied, employer shortlisted and posted, worker saw updated status, manual verification request and demo admin approval completed, mobile width 390px had no horizontal overflow, no page JS exceptions. The test ran via Playwright `set_content` because this sandbox blocks navigation, with an in-memory localStorage shim; actual storage persistence across reload was not verified. See `tests/offline_smoke.py`.
-- Not yet tested: hosted Supabase verification migration, real geocoder, Wispr device integration, online tiles, security/load testing. The frontend uses Supabase JS for auth and direct REST for database requests. The app uses custom React screens and styles; dependencies are prepared but not all used. The app uses hash-based routing. English/Hindi switching is partial. Applicant summary RPC is included, and the UI currently shows applicant IDs. Job editing, complete onboarding, notification read management, audit logs, and employer suspension still need completion. Legal texts are drafts.
+```bash
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+supabase secrets set GEMINI_API_KEY=YOUR_PRIVATE_KEY
+supabase secrets set GEMINI_MODEL=YOUR_SUPPORTED_MODEL_ID
+```
 
-## Official reference links
-- Gemini structured output: https://ai.google.dev/gemini-api/docs/structured-output
-- Supabase Auth: https://supabase.com/docs/guides/auth
-- Supabase RLS: https://supabase.com/docs/guides/database/postgres/row-level-security
-- Supabase Edge Functions: https://supabase.com/docs/guides/functions
-- Wispr Flow setup: https://wisprflow.ai/
-- OSM policy: https://operations.osmfoundation.org/policies/tiles/ and https://operations.osmfoundation.org/policies/nominatim/
+The earlier prototype provides the `parse-query` and `contact` Edge Functions. Review their authentication, CORS and rate-limit configuration before deployment. They were designed for pre-login requests, so public access requires additional abuse prevention before launch.
 
+Keep private Gemini keys and Supabase service-role credentials on the server. Never put them in a `VITE_` variable or commit them to GitHub.
 
-## Picture-first accessibility update
+### 5. Validate and build
 
-All 12 trade categories now have original embedded SVG worker-and-tool illustrations, English/Hindi labels, and a tap-to-filter action. Listing cards use the relevant trade illustration rather than implying an actual employer or workplace photograph. These illustrations work offline. Browser checks: `python tests/offline_smoke.py` and `python tests/visual_smoke.py` (requires Playwright and Chromium). Actual low-literacy user testing and live-provider verification remain outstanding.
+```bash
+npm run typecheck
+npm run build
+```
+
+The build output is generated in `dist/`. For Vercel, import the GitHub repository, select the Vite framework preset and configure the public Supabase environment variables if using connected mode. Update Supabase authentication redirect settings to match the deployed domain.
+
+## Project structure
+
+Based on the documented prototype:
+
+```text
+.
+├── src/
+│   ├── App.tsx             # Application routes and user workflows
+│   ├── main.tsx            # Application entry point
+│   ├── data.ts             # Demo data, query parsing and matching
+│   ├── Map.tsx             # Job map and location visualization
+│   ├── Illustration.tsx    # Visual assets and trade illustrations
+│   ├── content.ts          # FAQs and draft policies
+│   └── styles.css          # Workora design system
+├── public/                 # Static assets and branding
+├── supabase/
+│   ├── migrations/         # Database schema and access policies
+│   ├── functions/          # Backend functions
+│   └── seed.sql             # Optional sandbox data
+├── tests/                  # Prototype smoke tests
+├── .env.example            # Environment configuration template
+├── package.json
+└── README.md
+```
+
+## Security and privacy
+
+Workora's backend design includes role-based access, row-level security policies, private document storage and server-side API credentials. These mechanisms require independent testing and review before production use.
+
+- Location and microphone access should be permission-based.
+- Send only the necessary search text to the AI parser, not raw audio or GPS coordinates.
+- Never upload real identity documents to demo mode.
+- Keep demo authentication separate from live authentication.
+- Introduce production-grade rate limiting, moderation, retention policies and account deletion before public launch.
+
+A manual document review is not equivalent to official identity verification, nor does it guarantee the safety or legitimacy of a job listing.
+
+## Project status
+
+Workora is a **hackathon MVP**, not a production-ready employment service.
+
+| Capability | Documented status |
+| :--- | :--- |
+| Search, filtering and demo job matching | Demonstrated in the earlier standalone prototype |
+| Worker and employer workflows | Demonstrated with fictional data |
+| Map view and visual job categories | Demonstrated in the prototype |
+| Supabase backend and access policies | Configuration provided; live integration requires validation |
+| Gemini query parsing | Integration code provided; credentials and end-to-end testing required |
+| Wispr Flow experience | Hackathon target; confirm on supported devices |
+| External identity verification (e.g. Yoti) | Future integration |
+| Production deployment and full security testing | Not verified |
+
+The earlier standalone Chromium smoke test covered search, bookmarking, applications, document review simulation, employer workflows and responsive navigation. Live voice, GPS, AI, authentication, storage and security enforcement were not independently validated end-to-end. Run the current project's checks before release.
+
+## Roadmap
+
+- [ ] Validate Wispr Flow dictation across supported devices and regional languages.
+- [ ] Expand multilingual search and full interface translations.
+- [ ] Complete connected Supabase and Gemini integration testing.
+- [ ] Improve geographical coverage and availability-based matching.
+- [ ] Add secure third-party identity verification.
+- [ ] Enable direct worker-employer communication and stronger reporting workflows.
+- [ ] Complete accessibility, privacy and security testing.
+- [ ] Pilot the platform with local workers and employers in Bengaluru.
+
+## Contributing
+
+Contributions and constructive feedback are welcome, subject to the repository owner's permissions. For team development:
+
+1. Create a feature branch (`git checkout -b feature/your-feature`).
+2. Implement and test your changes.
+3. Commit with a descriptive message.
+4. Push the branch and open a pull request.
+
+Do not commit API keys, personal records or real identity documents. Use synthetic test data and report security issues privately to the maintainers.
+
+## Acknowledgements
+
+Built for the Wispr Flow × Scaler Hackathon, with a technology stack centered on React, Supabase, Google Gemini and the OpenStreetMap ecosystem.
+
+## License
+
+An open-source license has not yet been specified. Reuse and distribution are subject to the repository owner's permissions until a license is added.
+
+---
+
+<h3 align="center">Workora — Work, within reach.</h3>
+<p align="center">Building a future where opportunity is not limited by language, literacy or location.</p>
